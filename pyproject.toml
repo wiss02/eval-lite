@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eval-lite"
+version = "1.0.0"
+description = "Zero-dependency local LLM prompt evaluation & A/B benchmark CLI for Gemini, Groq, OpenRouter, OpenAI, and Ollama — with offline HTML comparison reports."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "wiss02" }]
+keywords = ["llm-evals", "benchmark", "prompt-engineering", "gemini", "groq", "openai", "ollama", "ai-agents"]
+
+[project.scripts]
+eval-lite = "eval_lite.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
