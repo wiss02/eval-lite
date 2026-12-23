@@ -62,9 +62,13 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"Error: suite file not found: {suite_path}", file=sys.stderr)
         return 1
 
-    suite_data = json.loads(suite_path.read_text(encoding="utf-8"))
-    provider = _make_provider(args)
-    result = run_suite(suite_data, provider)
+    try:
+        suite_data = json.loads(suite_path.read_text(encoding="utf-8"))
+        provider = _make_provider(args)
+        result = run_suite(suite_data, provider)
+    except (OSError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
 
     if args.html:
         Path(args.html).write_text(render_html_report(result), encoding="utf-8")

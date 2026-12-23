@@ -54,7 +54,9 @@ def grade_output(output: str, expect: Dict[str, Any]) -> List[str]:
 
     if expect.get("valid_json") or expect.get("json_keys"):
         try:
-            parsed = json.loads(output)
+            def reject_constant(value: str):
+                raise ValueError(f"Non-standard JSON constant: {value}")
+            parsed = json.loads(output, parse_constant=reject_constant)
             if "json_keys" in expect:
                 if not isinstance(parsed, dict):
                     failures.append("Expected JSON object for json_keys assertion")
@@ -62,17 +64,47 @@ def grade_output(output: str, expect: Dict[str, Any]) -> List[str]:
                     for key in expect["json_keys"]:
                         if key not in parsed:
                             failures.append(f"Missing required JSON key: {key!r}")
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:
             failures.append(f"Invalid JSON output: {exc}")
 
     return failures
 
 
 def run_suite(suite_data: Dict[str, Any], provider: BaseProvider) -> SuiteResult:
+    if not isinstance(suite_data, dict):
+        raise ValueError("Evaluation suite must be an object")
     suite_name = str(suite_data.get("name", "unnamed-suite"))
     system_prompt = str(suite_data.get("system", ""))
     cases_raw = suite_data.get("cases", [])
 
+    if not isinstance(cases_raw, list) or not cases_raw:
+        raise ValueError("Evaluation suite must contain at least one case")
+    supported = {"contains", "not_contains", "exact", "regex", "max_chars", "valid_json", "json_keys"}
+    ids = set()
+    for i, case in enumerate(cases_raw, 1):
+        if not isinstance(case, dict) or not isinstance(case.get("prompt"), str):
+            raise ValueError(f"Case {i}: prompt must be a string")
+        case_id = str(case.get("id", f"case-{i}"))
+        if case_id in ids:
+            raise ValueError(f"Case {i}: duplicate ID")
+        ids.add(case_id)
+        expect = case.get("expect")
+        if not isinstance(expect, dict) or not expect or set(expect) - supported:
+            raise ValueError(f"Case {i}: provide supported assertions")
+        for key in ("contains", "not_contains", "json_keys"):
+            if key in expect and (not isinstance(expect[key], list) or not expect[key] or not all(isinstance(v, str) and v for v in expect[key])):
+                raise ValueError(f"Case {i}: {key} must be a non-empty list of strings")
+        if "valid_json" in expect and expect["valid_json"] is not True:
+            raise ValueError(f"Case {i}: valid_json must be true")
+        if "max_chars" in expect and (type(expect["max_chars"]) is not int or expect["max_chars"] < 0):
+            raise ValueError(f"Case {i}: max_chars must be a nonnegative integer")
+        if "regex" in expect:
+            if not isinstance(expect["regex"], str) or not expect["regex"]:
+                raise ValueError(f"Case {i}: regex must be non-empty")
+            try:
+                re.compile(expect["regex"])
+            except re.error as exc:
+                raise ValueError(f"Case {i}: invalid regex") from exc
     results: List[CaseResult] = []
     for idx, c in enumerate(cases_raw, start=1):
         case_id = str(c.get("id", f"case-{idx}"))

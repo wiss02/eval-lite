@@ -42,3 +42,11 @@ GROQ_API_KEY=...   eval-lite run evals.json --provider openai-compat --model lla
 ## License
 
 MIT License — see [LICENSE](LICENSE).
+
+## Evaluation integrity
+
+Empty suites, duplicate case IDs, missing or unsupported assertions and malformed regexes are rejected before calling providers. JSON assertions reject NaN and Infinity. Use only trusted suite files (regex evaluation is not sandboxed). Mock results test the evaluation machinery, not a live model. Review reports before sharing model outputs.
+
+## Maintenance
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [CHANGELOG.md](CHANGELOG.md).
